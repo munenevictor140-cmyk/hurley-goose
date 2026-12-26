@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HURLEY GOOSE 3.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#f5f0df;font-family:Arial;text-align:center}
+header{padding:18px}
+h1{color:#d9ae54;letter-spacing:3px}
+#stage{position:relative;height:60vh;min-height:300px;margin:10px;border:1px solid #a17b39;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at bottom,#464332,#10120f 70%)}
+#floor{position:absolute;bottom:0;height:18%;width:100%;background:#24251c;border-top:2px solid #756039}
+#goose{position:absolute;left:40%;bottom:13%;width:150px;height:180px;animation:walk .7s infinite alternate;transform-origin:center bottom;cursor:pointer}
+.body{position:absolute;bottom:20px;left:22px;width:112px;height:83px;border-radius:55%;background:linear-gradient(120deg,#fff,#ccc)}
+.neck{position:absolute;left:91px;top:3px;width:34px;height:111px;background:linear-gradient(90deg,#bbb,#fff,#ddd);border-radius:60%;transform:rotate(-8deg)}
+.head{position:absolute;left:92px;top:0;width:57px;height:49px;border-radius:50%;background:#eee}
+.beak{position:absolute;left:139px;top:17px;width:28px;height:13px;background:#f28b20;clip-path:polygon(0 0,100% 45%,0 100%)}
+.eye{position:absolute;left:129px;top:13px;width:6px;height:6px;border-radius:50%;background:#111}
+.wing{position:absolute;left:38px;bottom:48px;width:72px;height:42px;border-radius:70%;background:#ddd;transform-origin:80% 20%}
+.leg{position:absolute;bottom:0;width:8px;height:35px;background:#e78b27;border-radius:8px}
+.leg.one{left:61px}.leg.two{left:93px}
+.foot{position:absolute;bottom:-3px;width:29px;height:8px;background:#e78b27;border-radius:60%}
+@keyframes walk{to{transform:translateY(-5px) rotate(2deg)}}
+@keyframes flap{50%{transform:rotate(-65deg)}}
+#message{position:absolute;top:15px;left:50%;transform:translateX(-50%);background:#171717;color:#eac46c;border:1px solid #98713a;border-radius:12px;padding:10px;max-width:90%;font-size:13px}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;padding:14px}
+button{background:#c49a48;color:#111;border:0;padding:12px;border-radius:9px;font-weight:bold}
+.dark{background:#292929;color:#eee;border:1px solid #777}
+#status{color:#aaa;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>HURLEY GOOSE 3.0</h1>
+<p>THE MISCHIEVOUS GOOSE HAS ARRIVED.</p>
+</header>
+<div id="stage">
+<div id="message">HONK! Who invited you?</div>
+<div id="floor"></div>
+<div id="goose" onclick="poke()">
+<div class="neck"></div><div class="head"></div>
+<div class="eye"></div><div class="beak"></div>
+<div class="body"></div><div class="wing" id="wing"></div>
+<div class="leg one"></div><div class="leg two"></div>
+</div>
+</div>
+<div class="controls">
+<button id="pauseBtn" onclick="togglePause()">⏸ Pause</button>
+<button onclick="honkNow()">🔊 Honk!</button>
+<button class="dark" onclick="catchGoose()">🪿 Catch goose</button>
+<button class="dark" onclick="removeGoose()">✖ Remove now</button>
+<button class="dark" onclick="bringBack()">↻ Bring back</button>
+</div>
+<p>Volume <input id="vol" type="range" min="0" max="1" step=".1" value=".5"></p>
+<p id="status">Tap the goose to interact!</p>
+<script>
+const goose=document.getElementById("goose");
+const message=document.getElementById("message");
+const wing=document.getElementById("wing");
+const statusText=document.getElementById("status");
+let paused=false,removed=false,x=40,direction=1,audio=null;
+
+function sound(freq=300,duration=.2){
+try{
+audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+if(audio.state==="suspended")audio.resume();
+const osc=audio.createOscillator();
+const gain=audio.createGain();
+osc.frequency.value=freq;
+gain.gain.setValueAtTime(Number(document.getElementById("vol").value)*.16,audio.currentTime);
+gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+osc.connect(gain);gain.connect(audio.destination);
+osc.start();osc.stop(audio.currentTime+duration);
+}catch(e){}
+}
+function honkNow(){
+sound(420,.18);
+setTimeout(()=>sound(320,.22),120);
+say("HONK HONK!");
+}
+function say(text){message.textContent=text;}
+function poke(){
+if(removed||paused)return;
+say("HEY! Watch the feathers!");
+honkNow();
+wing.style.animation="flap .3s 3";
+setTimeout(()=>wing.style.animation="",1000);
+}
+function togglePause(){
+if(removed)return;
+paused=!paused;
+goose.style.animationPlayState=paused?"paused":"running";
+document.getElementById("pauseBtn").textContent=paused?"▶ Resume":"⏸ Pause";
+say(paused?"Goose is resting.":"Back to business!");
+statusText.textContent=paused?"Paused":"Goose is roaming.";
+}
+function catchGoose(){
+if(removed)return;
+paused=false;
+goose.style.animationPlayState="running";
+document.getElementById("pauseBtn").textContent="⏸ Pause";
+say("YOU THOUGHT YOU COULD CATCH ME?! 🏃");
+honkNow();
+x=Math.random()*65+5;
+wing.style.animation="flap .25s 5";
+setTimeout(()=>wing.style.animation="",1300);
+statusText.textContent="The goose escaped! Remove still works.";
+}
+function removeGoose(){
+removed=true;
+goose.style.display="none";
+say("Peace at last. 🕊️");
+statusText.textContent="Removed! Tap Bring back to play again.";
+}
+function bringBack(){
+removed=false;paused=false;x=40;
+goose.style.display="block";
+goose.style.left=x+"%";
+goose.style.animationPlayState="running";
+document.getElementById("pauseBtn").textContent="⏸ Pause";
+say("I'M BACK! HONK!");
+honkNow();
+statusText.textContent="Goose is roaming.";
+}
+function move(){
+if(paused||removed)return;
+x+=direction*.22;
+if(x>75||x<3){
+direction*=-1;
+goose.style.transform="scaleX("+direction+")";
+}
+goose.style.left=x+"%";
+}
+setInterval(move,40);
+setInterval(()=>{
+if(!paused&&!removed&&Math.random()<.3){
+const lines=["Got snacks?","This is MY screen.","HONK!","Nice phone. Mine now.","I regret nothing."];
+say(lines[Math.floor(Math.random()*lines.length)]);
+}
+},6500);
+</script>
+</body>
+</html>
